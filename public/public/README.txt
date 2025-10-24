@@ -1,0 +1,1 @@
+Use this folder for frontend files. The admin.html is an admin-only interface that requires pasting a valid admin JWT token.

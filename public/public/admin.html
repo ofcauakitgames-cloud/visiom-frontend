@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin — Visiom</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+  <div class="container" style="padding-top:40px">
+    <h1>Painel Admin</h1>
+    <p class="muted">Apenas administradores com token válido podem acessar.</p>
+
+    <div style="margin-top:16px">
+      <label>Token (cole aqui):</label>
+      <input id="token" placeholder="Bearer ...">
+      <button id="loadPending" class="btn primary">Carregar pendentes</button>
+    </div>
+
+    <div id="pendingList" style="margin-top:12px"></div>
+  </div>
+
+  <script>
+    const api = '/api';
+    document.getElementById('loadPending').addEventListener('click', async ()=>{
+      const token = document.getElementById('token').value.trim();
+      if(!token) return alert('cole o token (Bearer ...)');
+      const h = { 'Authorization': token.startsWith('Bearer')?token:'Bearer '+token };
+      const r = await fetch(api+'/admin/pending', { headers: h });
+      if(!r.ok) return alert('erro: '+r.status);
+      const list = await r.json();
+      const out = document.getElementById('pendingList');
+      if(!list.length) { out.innerHTML = '<div class="card muted">Nenhum pendente</div>'; return; }
+      out.innerHTML = list.map(g=>`<div class="card" style="margin-bottom:8px">
+        <h3>${g.title} (${g.id})</h3>
+        <div class="muted">by owner ${g.owner_id}</div>
+        <p>${g.description||''}</p>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn" onclick="approve('${g.id}')">Aprovar</button>
+          <button class="btn" onclick="ban('${g.id}')">Banir</button>
+        </div>
+      </div>`).join('');
+    });
+
+    async function approve(id){
+      const token = document.getElementById('token').value.trim();
+      const h = { 'Authorization': token.startsWith('Bearer')?token:'Bearer '+token, 'Content-Type':'application/json' };
+      const r = await fetch('/api/admin/games/'+id+'/approve', { method:'POST', headers: h });
+      if(r.ok) { alert('Aprovado'); document.getElementById('loadPending').click(); }
+      else alert('erro');
+    }
+    async function ban(id){
+      const token = document.getElementById('token').value.trim();
+      const h = { 'Authorization': token.startsWith('Bearer')?token:'Bearer '+token, 'Content-Type':'application/json' };
+      const r = await fetch('/api/admin/games/'+id+'/ban', { method:'POST', headers: h });
+      if(r.ok) { alert('Banido'); document.getElementById('loadPending').click(); }
+      else alert('erro');
+    }
+  </script>
+</body>
+</html>
